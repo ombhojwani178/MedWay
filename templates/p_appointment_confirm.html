@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedWay – Appointment Confirmed</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="dashboard-wrapper">
+
+  <nav class="dash-nav">
+    <div class="nav-logo">
+      <span class="logo-icon">⊕</span>
+      <span class="logo-text">MedWay</span>
+    </div>
+    <div class="nav-right">
+      <span class="nav-greeting">Namaste, <strong>{{ patient.full_name }}</strong> 🙏</span>
+      <a href="/patient/dashboard" class="btn-back-dash">← Dashboard</a>
+      <a href="/patient/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+
+  <main class="dash-main animate-fadeup" style="max-width:640px">
+
+    <div class="confirm-card">
+      <div class="confirm-icon">✅</div>
+      <h1 class="confirm-title">Appointment Requested!</h1>
+      <p class="confirm-sub">Your appointment request has been sent to the doctor. You'll be added to the queue once accepted.</p>
+
+      <div class="confirm-details">
+        <div class="confirm-row">
+          <span class="confirm-label">Condition</span>
+          <span class="confirm-val">{{ appointment.disease }}</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Doctor</span>
+          <span class="confirm-val">Dr. {{ appointment.doctor_name }}</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Department</span>
+          <span class="confirm-val">{{ appointment.department }}</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Symptoms</span>
+          <span class="confirm-val">{{ appointment.symptoms_display }}</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Requested at</span>
+          <span class="confirm-val">{{ appointment.requested_at }}</span>
+        </div>
+        <div class="confirm-row">
+          <span class="confirm-label">Status</span>
+          <span class="confirm-val"><span class="status-badge status-pending">⏳ Pending Doctor Approval</span></span>
+        </div>
+      </div>
+
+      <div class="confirm-actions">
+        <a href="/patient/appointments" class="btn-primary" style="text-decoration:none;display:block;text-align:center">
+          📋 View My Appointments
+        </a>
+        <a href="/patient/symptoms" class="btn-forgot-back" style="margin-top:10px;display:block;text-align:center">
+          + Book Another Consultation
+        </a>
+      </div>
+    </div>
+
+  </main>
+</div>
+</body>
+</html>

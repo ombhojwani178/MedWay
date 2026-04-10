@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedWay – Describe Symptoms</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="dashboard-wrapper">
+
+  <nav class="dash-nav">
+    <div class="nav-logo">
+      <span class="logo-icon">⊕</span>
+      <span class="logo-text">MedWay</span>
+    </div>
+    <div class="nav-right">
+      <span class="nav-greeting">Namaste, <strong>{{ patient.full_name }}</strong> 🙏</span>
+      <a href="/patient/dashboard" class="btn-back-dash">← Dashboard</a>
+      <a href="/patient/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+
+  <main class="dash-main animate-fadeup">
+
+    <div class="dash-welcome">
+      <h1>Describe Your <em>Symptoms</em></h1>
+      <p>Add your symptoms below. We'll match you to the right specialist.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}
+          <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+        </div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    <div class="symptom-card">
+
+      <div class="sym-input-section">
+        <label class="sym-label">Search &amp; add symptoms</label>
+        <div class="sym-tag-box" id="tagBox">
+          <input type="text" id="symSearch" class="sym-search-input"
+                 placeholder="Type a symptom e.g. fever, headache…"
+                 autocomplete="off" spellcheck="false"/>
+        </div>
+        <div class="sym-dropdown" id="symDropdown"></div>
+        <div id="symError" style="color:#ef4444;font-size:.82rem;min-height:18px;margin-top:4px"></div>
+      </div>
+
+      <div id="symAdded" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px">
+        <span style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8">Added:</span>
+        <div id="symTagsDisplay" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
+
+      <form method="POST" action="/patient/predict" id="predictForm">
+        <input type="hidden" name="symptoms_json" id="symptomsJson" value="[]"/>
+        <button type="submit" class="btn-analyse" id="analyseBtn" disabled>
+          🔬 Analyse Symptoms
+        </button>
+      </form>
+
+      <div class="sym-tips">
+        💡 <strong>Tips:</strong> Add 2–3 symptoms · Use plain words like "fever", "headache" · More symptoms = better accuracy
+      </div>
+
+    </div>
+
+    <div class="sym-quick-section">
+      <h3 class="sym-quick-title">Quick Add — Common Symptoms</h3>
+      <div class="sym-quick-grid">
+        <button class="sym-quick-btn" type="button" data-sym="fever">+ fever</button>
+        <button class="sym-quick-btn" type="button" data-sym="headache">+ headache</button>
+        <button class="sym-quick-btn" type="button" data-sym="cough">+ cough</button>
+        <button class="sym-quick-btn" type="button" data-sym="fatigue">+ fatigue</button>
+        <button class="sym-quick-btn" type="button" data-sym="nausea">+ nausea</button>
+        <button class="sym-quick-btn" type="button" data-sym="vomiting">+ vomiting</button>
+        <button class="sym-quick-btn" type="button" data-sym="chest pain">+ chest pain</button>
+        <button class="sym-quick-btn" type="button" data-sym="shortness of breath">+ shortness of breath</button>
+        <button class="sym-quick-btn" type="button" data-sym="dizziness">+ dizziness</button>
+        <button class="sym-quick-btn" type="button" data-sym="back pain">+ back pain</button>
+        <button class="sym-quick-btn" type="button" data-sym="joint pain">+ joint pain</button>
+        <button class="sym-quick-btn" type="button" data-sym="sore throat">+ sore throat</button>
+        <button class="sym-quick-btn" type="button" data-sym="abdominal pain">+ abdominal pain</button>
+        <button class="sym-quick-btn" type="button" data-sym="rash">+ rash</button>
+        <button class="sym-quick-btn" type="button" data-sym="swelling">+ swelling</button>
+        <button class="sym-quick-btn" type="button" data-sym="muscle pain">+ muscle pain</button>
+        <button class="sym-quick-btn" type="button" data-sym="loss of appetite">+ loss of appetite</button>
+        <button class="sym-quick-btn" type="button" data-sym="diarrhoea">+ diarrhoea</button>
+        <button class="sym-quick-btn" type="button" data-sym="constipation">+ constipation</button>
+        <button class="sym-quick-btn" type="button" data-sym="insomnia">+ insomnia</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+{# Inline symptom list directly into JS — 100% reliable, no encoding issues #}
+<script>
+var ALL_SYMPTOMS = {{ symptoms_list | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/p_symptoms.js') }}?v=12"></script>
+</body>
+</html>

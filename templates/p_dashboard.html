@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedWay – Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="dashboard-wrapper">
+
+  <nav class="dash-nav">
+    <div class="nav-logo">
+      <span class="logo-icon">⊕</span>
+      <span class="logo-text">MedWay</span>
+    </div>
+    <div class="nav-right">
+      <span class="nav-greeting">Namaste, <strong>{{ patient.full_name }}</strong> 🙏</span>
+      <a href="/patient/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+
+  <main class="dash-main animate-fadeup">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}<button class="alert-close" onclick="this.parentElement.remove()">×</button></div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    <div class="dash-welcome">
+      <h1>Welcome, <em>{{ patient.full_name }}</em>!</h1>
+      <p>Your MedWay patient dashboard. Book consultations and track your queue below.</p>
+    </div>
+
+    <div class="dash-cards">
+      <a href="/patient/symptoms" class="dash-card dash-card--link">
+        <span class="card-icon">🩺</span>
+        <h3>Book Consultation</h3>
+        <p>Describe your symptoms and get matched to the right specialist instantly.</p>
+        <span class="card-link">Start now →</span>
+      </a>
+      <a href="/patient/appointments" class="dash-card dash-card--link">
+        <span class="card-icon">📡</span>
+        <h3>Live Queue</h3>
+        <p>Track your real-time position in the doctor's queue.</p>
+        <span class="card-link">View appointments →</span>
+      </a>
+      <a href="/patient/appointments" class="dash-card dash-card--link">
+        <span class="card-icon">📋</span>
+        <h3>My Records</h3>
+        <p>View all your past consultations and their outcomes.</p>
+        <span class="card-link">View history →</span>
+      </a>
+    </div>
+
+    <!-- Recent appointments -->
+    <div class="dash-recent">
+      <div class="dash-recent-header">
+        <span class="dash-recent-title">📋 Recent Appointments</span>
+        <a href="/patient/appointments" class="dash-recent-link">View all →</a>
+      </div>
+      {% if recent_appointments %}
+        {% for appt in recent_appointments %}
+        <a href="/patient/queue/{{ appt.id }}" class="dash-recent-row">
+          <span class="drr-disease">{{ appt.disease }}</span>
+          <span class="drr-doc">{{ appt.doctor_name or '—' }}</span>
+          <span class="drr-date">{{ appt.requested_at[:10] if appt.requested_at else '—' }}</span>
+          {% if appt.status == 'pending' %}<span class="status-badge status-pending" style="font-size:.72rem;padding:3px 9px">⏳ Pending</span>
+          {% elif appt.status == 'accepted' %}<span class="status-badge status-accepted" style="font-size:.72rem;padding:3px 9px">✅ Accepted</span>
+          {% elif appt.status == 'completed' %}<span class="status-badge status-completed" style="font-size:.72rem;padding:3px 9px">🏁 Done</span>
+          {% elif appt.status == 'rejected' %}<span class="status-badge status-rejected" style="font-size:.72rem;padding:3px 9px">❌ Rejected</span>
+          {% endif %}
+        </a>
+        {% endfor %}
+      {% else %}
+        <div class="dash-recent-empty">
+          No appointments yet. <a href="/patient/symptoms">Book your first consultation →</a>
+        </div>
+      {% endif %}
+    </div>
+
+  </main>
+</div>
+</body>
+</html>

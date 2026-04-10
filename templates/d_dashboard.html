@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedWay – Doctor Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="dashboard-wrapper">
+
+  <!-- Navbar -->
+  <nav class="dash-nav dash-nav--doctor">
+    <div class="nav-logo">
+      <span class="logo-icon" style="color:#06B6D4">⊕</span>
+      <span class="logo-text">MedWay</span>
+      <span class="nav-role-tag">Doctor</span>
+    </div>
+    <div class="nav-right">
+      <span class="nav-greeting">Namaste, <strong>{{ doctor.name }}</strong> 🙏</span>
+      <a href="/doctor/logout" class="btn-logout">⬅ Logout</a>
+    </div>
+  </nav>
+
+  <main class="dash-main animate-fadeup">
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- Doctor info header -->
+    <div class="doc-dash-header">
+      <div class="doc-dash-avatar">👨‍⚕️</div>
+      <div class="doc-dash-info">
+        <h1>Dr. {{ doctor.name }}</h1>
+        <div class="doc-dash-meta">
+          <span class="doc-dash-dept">{{ doctor.department }}</span>
+          <span class="doc-dash-sep">·</span>
+          <span>{{ doctor.email }}</span>
+          <span class="doc-dash-sep">·</span>
+          <span>{{ doctor.phone }}</span>
+        </div>
+      </div>
+      <div class="doc-dash-stats">
+        <div class="doc-stat">
+          <div class="doc-stat-num">{{ pending_count }}</div>
+          <div class="doc-stat-label">Pending</div>
+        </div>
+        <div class="doc-stat">
+          <div class="doc-stat-num">{{ queue_count }}</div>
+          <div class="doc-stat-label">In Queue</div>
+        </div>
+        <div class="doc-stat">
+          <div class="doc-stat-num">{{ completed_today }}</div>
+          <div class="doc-stat-label">Done Today</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SECTION 1: PENDING REQUESTS ══ -->
+    <div class="doc-section">
+      <div class="doc-section-header">
+        <h2 class="doc-section-title">⏳ Pending Appointment Requests</h2>
+        <span class="doc-section-count">{{ pending_appointments | length }} request(s)</span>
+      </div>
+
+      {% if pending_appointments %}
+      <div class="appt-request-list">
+        {% for appt in pending_appointments %}
+        <div class="appt-request-card">
+          <div class="arc-left">
+            <div class="arc-patient">
+              {{ appt.patient_name }}
+              <span class="source-badge source-online" style="margin-left:6px">🌐 Online</span>
+            </div>
+            <div class="arc-disease">{{ appt.disease }}</div>
+            <div class="arc-symptoms">{{ appt.symptoms_display }}</div>
+            <div class="arc-time">Requested: {{ appt.requested_at }}</div>
+          </div>
+          <div class="arc-actions">
+            <!-- Accept — always available, patient joins waiting queue -->
+            <form method="POST" action="/doctor/appointments/accept" style="display:inline">
+              <input type="hidden" name="appt_id" value="{{ appt.id }}"/>
+              <button type="submit" class="btn-accept">✅ Accept</button>
+            </form>
+            <!-- Reject -->
+            <button class="btn-reject-open"
+              onclick="openRejectModal({{ appt.id }}, '{{ appt.patient_name }}')">
+              ❌ Reject
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="doc-empty-box">
+        <span>🎉</span> No pending requests right now.
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ══ SECTION 2: LIVE QUEUE ══ -->
+    <div class="doc-section">
+      <div class="doc-section-header">
+        <h2 class="doc-section-title">📡 Live Queue <span id="drQCount" class="doc-section-count">{{ queue | length }} patient(s)</span></h2>
+        <div class="queue-controls">
+          <!-- Default slot for new accepts -->
+          <form method="POST" action="/doctor/queue/set-slot" style="display:inline-flex;align-items:center;gap:8px;margin-left:12px">
+            <label class="slot-label">⏱ Default:</label>
+            <select name="slot_minutes" class="slot-select">
+              {% for m in [5,10,15,20,30,45,60,90,120] %}
+              <option value="{{ m }}" {% if m == slot_minutes %}selected{% endif %}>{{ m }} min</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn-slot-set">Set</button>
+          </form>
+          <span style="display:inline-flex;align-items:center;gap:5px;margin-left:14px;font-size:.76rem;color:#22C55E;font-weight:700">
+            <span style="display:inline-block;width:7px;height:7px;background:#22C55E;border-radius:50%;animation:pdot 1.2s infinite"></span>Live
+          </span>
+        </div>
+      </div>
+      <style>@keyframes pdot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}</style>
+
+      <div id="drActiveBanner" style="display:none" class="alert alert-info" style="margin-bottom:14px;font-size:.85rem">
+        🔒 <strong>One patient is currently in consultation.</strong> Mark as Done to start the next.
+      </div>
+
+      <!-- JS renders queue rows into this -->
+      <div id="drQueueList" class="queue-list">
+        {% if queue %}
+          {% for entry in queue %}
+          <div class="queue-entry {% if entry.status == 'in-progress' %}queue-entry--active{% endif %}" id="qrow_{{ entry.id }}">
+            <div class="qe-position">
+              {% if entry.status == 'in-progress' %}<span class="qe-now">NOW</span>{% else %}#{{ loop.index }}{% endif %}
+            </div>
+            <div class="qe-info">
+              <div class="qe-patient">{{ entry.patient_name }}</div>
+              <div class="qe-disease">{{ entry.disease }}</div>
+              <div class="qe-symptoms">{{ entry.symptoms_display }}</div>
+            </div>
+            <div class="qe-time" style="min-width:170px">
+              {% if entry.status == 'in-progress' %}
+                <div class="qe-est-label">Time remaining</div>
+                <div class="qe-est-val" id="drTimer_{{ entry.id }}">{{ entry.remaining_label or 'Now' }}</div>
+                <div style="font-size:.72rem;color:#94a3b8;margin-top:2px" id="drSlotLbl_{{ entry.id }}">{{ entry.slot_minutes }} min slot</div>
+              {% else %}
+                <div class="qe-est-label">Est. wait</div>
+                <div class="qe-est-val" id="drWait_{{ entry.id }}">{{ entry.wait_label }}</div>
+                <div style="display:flex;align-items:center;gap:4px;margin-top:5px">
+                  <input type="number" id="slotIn_{{ entry.id }}" value="{{ entry.slot_minutes }}"
+                         min="1" max="240" class="slot-input-inline" title="Slot minutes for this patient"/>
+                  <span style="font-size:.72rem;color:#94a3b8">min</span>
+                  <button class="btn-slot-mini" onclick="saveSlot({{ entry.id }})" title="Save">✓</button>
+                </div>
+              {% endif %}
+            </div>
+            <div class="qe-actions" id="drAct_{{ entry.id }}">
+              {% if entry.status == 'waiting' %}
+                {% if has_active_patient %}
+                  <button type="button" class="btn-q-start btn-accept--disabled" disabled title="Finish current patient first">🔒 Start</button>
+                {% else %}
+                  <form method="POST" action="/doctor/queue/start">
+                    <input type="hidden" name="queue_id" value="{{ entry.id }}"/>
+                    <button type="submit" class="btn-q-start">▶ Start</button>
+                  </form>
+                {% endif %}
+                <form method="POST" action="/doctor/queue/remove" style="display:inline">
+                  <input type="hidden" name="queue_id" value="{{ entry.id }}"/>
+                  <button type="submit" class="btn-q-remove" onclick="return confirm('Remove this patient from queue?')">🗑</button>
+                </form>
+              {% elif entry.status == 'in-progress' %}
+                <form method="POST" action="/doctor/queue/done">
+                  <input type="hidden" name="queue_id" value="{{ entry.id }}"/>
+                  <button type="submit" class="btn-q-done">✅ Done</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="doc-empty-box" id="drEmptyBox"><span>🏥</span> Queue is empty. Accept appointments to add patients.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ══ SECTION 3: COMPLETED TODAY ══ -->
+    {% if completed_appointments %}
+    <div class="doc-section">
+      <div class="doc-section-header">
+        <h2 class="doc-section-title">🏁 Completed Today</h2>
+        <span class="doc-section-count">{{ completed_appointments | length }}</span>
+      </div>
+      <div class="completed-list">
+        {% for appt in completed_appointments %}
+        <div class="completed-row">
+          <span class="cr-patient">{{ appt.patient_name }}</span>
+          <span class="cr-disease">{{ appt.disease }}</span>
+          <span class="cr-time">{{ appt.requested_at }}</span>
+          <span class="status-badge status-completed">🏁 Done</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ══ SECTION 4: ADD WALK-IN PATIENT ══ -->
+    <div class="doc-section">
+      <div class="doc-section-header">
+        <h2 class="doc-section-title">🚶 Add Walk-in Patient</h2>
+        <span class="doc-section-count">Offline / In-person</span>
+      </div>
+      <div class="offline-form-wrap">
+        <form method="POST" action="/doctor/add-offline-patient" id="offlineForm">
+          <div class="offline-form-grid">
+            <div class="form-group">
+              <label class="form-label">Patient Name <span class="req">*</span></label>
+              <input type="text" name="patient_name" class="form-input"
+                     placeholder="e.g. Ramesh Kumar" required autocomplete="off"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Condition / Disease <span class="req">*</span></label>
+              <input type="text" name="disease" class="form-input"
+                     placeholder="e.g. Common Cold, Fever" required autocomplete="off"/>
+            </div>
+            <div class="form-group offline-full">
+              <label class="form-label">Symptoms <span class="form-hint">(comma separated, optional)</span></label>
+              <input type="text" name="symptoms" class="form-input"
+                     placeholder="e.g. fever, headache, body ache" autocomplete="off"/>
+            </div>
+          </div>
+          <button type="submit" class="btn-add-offline">
+            🚶 Add to Queue
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ══ SECTION 5: REJECTED ══ -->
+    {% if rejected_appointments %}
+    <div class="doc-section">
+      <div class="doc-section-header">
+        <h2 class="doc-section-title">❌ Rejected</h2>
+        <span class="doc-section-count">{{ rejected_appointments | length }}</span>
+      </div>      <div class="completed-list">
+        {% for appt in rejected_appointments %}
+        <div class="completed-row">
+          <span class="cr-patient">{{ appt.patient_name }}</span>
+          <span class="cr-disease">{{ appt.disease }}</span>
+          {% if appt.notes %}<span class="cr-note">{{ appt.notes }}</span>{% endif %}
+          <span class="status-badge status-rejected">❌ Rejected</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  </main>
+</div>
+
+<!-- ── Reject modal ──────────────────────────────────────── -->
+<div class="modal-overlay" id="rejectOverlay" style="display:none" onclick="closeRejectModal(event)">
+  <div class="modal-box">
+    <h3 class="modal-title">Reject Appointment</h3>
+    <p class="modal-msg" id="rejectMsg">Rejecting appointment for <strong id="rejectPatientName"></strong>.</p>
+    <form method="POST" action="/doctor/appointments/reject" id="rejectForm">
+      <input type="hidden" name="appt_id" id="rejectApptId"/>
+      <div class="form-group" style="margin-bottom:16px">
+        <label style="font-size:0.82rem;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.05em">
+          Reason (optional)
+        </label>
+        <textarea name="notes" id="rejectNotes" rows="3"
+          placeholder="e.g. Please come tomorrow at 10am, slot unavailable today…"
+          style="width:100%;margin-top:8px;padding:10px 12px;border:1.5px solid #E2E8F0;border-radius:8px;font-family:inherit;font-size:0.9rem;resize:vertical"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-cancel" onclick="closeRejectModal()">Cancel</button>
+        <button type="submit" class="btn-modal-confirm">Confirm Reject</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/d_dashboard.js') }}"></script>
+<script>
+// ═══════════════════════════════════════════════════════
+// Doctor dashboard — live queue timers + AJAX slot edit
+// Polls /api/queue/<doctor_id> every 5s; ticks every 1s
+// ═══════════════════════════════════════════════════════
+var DR_ID = "{{ doctor_id }}";
+
+// Local state mirrored from server
+// qmap: { queue_id → { remaining_seconds, wait_seconds, slot_minutes, status } }
+var qmap = {};
+
+// Seed initial values from server-rendered HTML
+{% for entry in queue %}
+qmap[{{ entry.id }}] = {
+  status:            "{{ entry.status }}",
+  slot_minutes:      {{ entry.slot_minutes or 15 }},
+  remaining_seconds: {% if entry.status == 'in-progress' %}{{ (entry.remaining_seconds or 0)|int }}{% else %}null{% endif %},
+  wait_seconds:      {% if entry.status == 'waiting' %}{{ (entry.wait_seconds or 0)|int }}{% else %}0{% endif %}
+};
+{% endfor %}
+
+function fmtSecs(s) {
+  s = Math.max(0, Math.round(s));
+  if (s < 1) return 'Soon';
+  var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sc = s%60;
+  if (h > 0) return h+'h '+(m>0?m+'m':'');
+  if (m > 0) return m+'m '+sc+'s';
+  return sc+'s';
+}
+
+// ── 1-second tick ──
+function tick() {
+  var hasActive = false;
+  Object.keys(qmap).forEach(function(qid) {
+    var e = qmap[qid];
+    if (e.status === 'in-progress') {
+      hasActive = true;
+      if (e.remaining_seconds !== null)
+        e.remaining_seconds = Math.max(0, e.remaining_seconds - 1);
+      // Update timer element
+      var el = document.getElementById('drTimer_' + qid);
+      if (el) {
+        var rs = e.remaining_seconds || 0;
+        el.textContent = rs > 0 ? fmtSecs(rs) + ' left' : 'Time up — mark Done';
+        el.style.color = rs < 120 ? '#EF4444' : '';
+      }
+    } else if (e.status === 'waiting') {
+      e.wait_seconds = Math.max(0, (e.wait_seconds||0) - 1);
+      var we = document.getElementById('drWait_' + qid);
+      if (we) we.textContent = e.wait_seconds > 0 ? fmtSecs(e.wait_seconds) : 'Next up';
+    }
+  });
+  // Show/hide active banner
+  var banner = document.getElementById('drActiveBanner');
+  if (banner) banner.style.display = hasActive ? 'block' : 'none';
+}
+
+// ── Server sync every 5s ──
+function syncServer() {
+  fetch('/api/queue/' + DR_ID)
+    .then(function(r){ return r.json(); })
+    .then(function(data) {
+      var newMap = {};
+      data.queue.forEach(function(e) {
+        newMap[e.queue_id] = {
+          status:            e.status,
+          slot_minutes:      e.slot_minutes,
+          remaining_seconds: e.remaining_seconds,
+          wait_seconds:      e.wait_seconds
+        };
+      });
+      // Re-anchor local timers from server
+      Object.keys(newMap).forEach(function(qid) {
+        qmap[qid] = newMap[qid];
+      });
+      // Remove entries no longer in queue
+      Object.keys(qmap).forEach(function(qid) {
+        if (!newMap[qid]) delete qmap[qid];
+      });
+      // Update queue count badge
+      var cnt = document.getElementById('drQCount');
+      if (cnt) cnt.textContent = data.total + ' patient(s)';
+    }).catch(function(){});
+}
+
+// ── AJAX slot save ──
+function saveSlot(queueId) {
+  var inp = document.getElementById('slotIn_' + queueId);
+  if (!inp) return;
+  var mins = parseInt(inp.value, 10);
+  if (isNaN(mins) || mins < 1) { inp.focus(); return; }
+  mins = Math.min(240, Math.max(1, mins));
+
+  fetch('/api/queue/update-slot', {
+    method:  'POST',
+    headers: {'Content-Type': 'application/json'},
+    body:    JSON.stringify({ queue_id: queueId, slot_minutes: mins })
+  }).then(function(r){ return r.json(); })
+    .then(function(data) {
+      if (data.ok) {
+        // Re-anchor all timers from response
+        data.queue.forEach(function(e) {
+          qmap[e.queue_id] = {
+            status:            e.status,
+            slot_minutes:      e.slot_minutes,
+            remaining_seconds: e.remaining_seconds,
+            wait_seconds:      e.wait_seconds
+          };
+          // Update wait label in DOM immediately
+          var we = document.getElementById('drWait_' + e.queue_id);
+          if (we && e.status === 'waiting')
+            we.textContent = e.wait_seconds > 0 ? fmtSecs(e.wait_seconds) : 'Next up';
+          var tl = document.getElementById('drSlotLbl_' + e.queue_id);
+          if (tl) tl.textContent = e.slot_minutes + ' min slot';
+        });
+        // Flash the saved input green briefly
+        inp.style.borderColor = '#22C55E';
+        setTimeout(function(){ inp.style.borderColor = ''; }, 1200);
+      }
+    }).catch(function(){
+      inp.style.borderColor = '#EF4444';
+      setTimeout(function(){ inp.style.borderColor = ''; }, 1200);
+    });
+}
+
+setInterval(tick, 1000);
+setInterval(syncServer, 5000);
+// Initial banner state
+(function(){
+  var hasActive = Object.keys(qmap).some(function(k){ return qmap[k].status === 'in-progress'; });
+  var banner = document.getElementById('drActiveBanner');
+  if (banner) banner.style.display = hasActive ? 'block' : 'none';
+})();
+</script>
+</body>
+</html>

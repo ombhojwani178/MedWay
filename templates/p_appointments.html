@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedWay – My Appointments</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="dashboard-wrapper">
+
+  <nav class="dash-nav">
+    <div class="nav-logo">
+      <span class="logo-icon">⊕</span>
+      <span class="logo-text">MedWay</span>
+    </div>
+    <div class="nav-right">
+      <span class="nav-greeting">Namaste, <strong>{{ patient.full_name }}</strong> 🙏</span>
+      <a href="/patient/dashboard" class="btn-back-dash">← Dashboard</a>
+      <a href="/patient/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+
+  <main class="dash-main animate-fadeup">
+
+    <div class="dash-welcome">
+      <h1>My <em>Appointments</em></h1>
+      <p>All your consultation requests and their current status.
+        <span id="refreshHint" class="refresh-hint-inline">🔄 Auto-refreshing in <span id="refreshSecs">30</span>s</span>
+      </p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}<button class="alert-close" onclick="this.parentElement.remove()">×</button></div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    <div class="appt-actions-row">
+      <a href="/patient/symptoms" class="btn-analyse"
+         style="text-decoration:none;font-size:0.9rem;padding:10px 22px;display:inline-flex;width:auto">
+        + New Consultation
+      </a>
+    </div>
+
+    {% if appointments %}
+    <div class="appt-list">
+      {% for appt in appointments %}
+      <div class="appt-card">
+        <div class="appt-card-header">
+          <div class="appt-disease-row">
+            <div class="appt-disease">{{ appt.disease }}</div>
+            {% if appt.source == 'offline' %}
+              <span class="source-badge source-offline">🏥 Walk-in</span>
+            {% else %}
+              <span class="source-badge source-online">🌐 Online</span>
+            {% endif %}
+          </div>
+          <div class="appt-status-wrap">
+            {% if appt.status == 'pending' %}<span class="status-badge status-pending">⏳ Pending</span>
+            {% elif appt.status == 'accepted' %}<span class="status-badge status-accepted">✅ Accepted</span>
+            {% elif appt.status == 'rejected' %}<span class="status-badge status-rejected">❌ Rejected</span>
+            {% elif appt.status == 'completed' %}<span class="status-badge status-completed">🏁 Completed</span>
+            {% else %}<span class="status-badge">{{ appt.status }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="appt-card-body">
+          <div class="appt-meta-row">
+            <span class="appt-meta-label">Doctor</span>
+            <span class="appt-meta-val">{{ appt.doctor_name or '—' }}</span>
+          </div>
+          <div class="appt-meta-row">
+            <span class="appt-meta-label">Department</span>
+            <span class="appt-meta-val">{{ appt.department }}</span>
+          </div>
+          <div class="appt-meta-row">
+            <span class="appt-meta-label">Symptoms</span>
+            <span class="appt-meta-val">{{ appt.symptoms_display }}</span>
+          </div>
+          <div class="appt-meta-row">
+            <span class="appt-meta-label">Requested</span>
+            <span class="appt-meta-val">{{ appt.requested_at }}</span>
+          </div>
+          {% if appt.notes %}
+          <div class="appt-meta-row">
+            <span class="appt-meta-label">Note</span>
+            <span class="appt-meta-val appt-note">{{ appt.notes }}</span>
+          </div>
+          {% endif %}
+        </div>
+        {% if appt.status in ['accepted', 'completed'] %}
+        <div class="appt-card-footer">
+          <a href="/patient/queue/{{ appt.id }}" class="btn-view-queue">
+            {% if appt.status == 'accepted' %}📡 View Live Queue →{% else %}📋 View Details →{% endif %}
+          </a>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-results-box">
+      <div class="no-res-icon">📋</div>
+      <h2>No appointments yet</h2>
+      <p>You haven't booked any consultations yet.</p>
+      <a href="/patient/symptoms" class="btn-analyse"
+         style="display:inline-block;margin-top:20px;text-decoration:none">
+        + Start a Consultation
+      </a>
+    </div>
+    {% endif %}
+  </main>
+</div>
+<script>
+  let secs = 30;
+  const secsEl = document.getElementById('refreshSecs');
+  setInterval(() => {
+    secs--;
+    if (secsEl) secsEl.textContent = secs;
+    if (secs <= 0) window.location.reload();
+  }, 1000);
+</script>
+</body>
+</html>

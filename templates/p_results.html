@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedWay – Results</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="dashboard-wrapper">
+  <nav class="dash-nav">
+    <div class="nav-logo"><span class="logo-icon">⊕</span><span class="logo-text">MedWay</span></div>
+    <div class="nav-right">
+      <span class="nav-greeting">Namaste, <strong>{{ patient.full_name }}</strong> 🙏</span>
+      <a href="/patient/symptoms" class="btn-back-dash">← Symptoms</a>
+      <a href="/patient/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+  <main class="dash-main animate-fadeup">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}<button class="alert-close" onclick="this.parentElement.remove()">×</button></div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    <div class="dash-welcome">
+      <h1>Your <em>Results</em></h1>
+      <p>
+        Based on symptoms: <strong>{{ symptoms | join(', ') }}</strong>
+        {% if patient_age or patient_gender %}
+        · Personalised for
+        {% if patient_age %}age {{ patient_age }}{% endif %}
+        {% if patient_gender and patient_gender not in ('prefer_not',) %}{{ patient_gender }}{% endif %}
+        {% endif %}
+      </p>
+    </div>
+
+    {% if not predictions %}
+    <div class="no-results-box">
+      <div class="no-res-icon">🔍</div>
+      <h2>No predictions found</h2>
+      <p>We couldn't match your symptoms to any condition. Try adding more specific terms.</p>
+      <a href="/patient/symptoms?fresh=1" class="btn-analyse" style="display:inline-block;margin-top:20px;text-decoration:none">← Try Again</a>
+    </div>
+    {% else %}
+
+    <!-- Best match -->
+    <div class="results-section">
+      <h2 class="section-title">🎯 Best Match</h2>
+      <div class="top-pred-card">
+        <div class="top-pred-left">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div class="top-pred-disease">{{ predictions[0].disease }}</div>
+            {% if predictions[0].get('rule_based') %}
+              <span class="rule-badge">⚡ Rule-Based Match</span>
+            {% endif %}
+          </div>
+          <div class="top-pred-dept">🏥 {{ predictions[0].department }}</div>
+          <div class="pred-confidence-bar" style="margin-top:12px;max-width:280px">
+            <div class="pred-conf-fill" data-width="{{ predictions[0].confidence }}"></div>
+          </div>
+          <div class="pred-conf-label">{{ predictions[0].confidence }}% confidence</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Doctors -->
+    <div class="results-section">
+      <h2 class="section-title">🩺 Available Specialists</h2>
+      {% if doctors %}
+      <div class="doctors-grid">
+        {% for doc in doctors %}
+        <div class="doctor-card">
+          <div class="doc-avatar">👨‍⚕️</div>
+          <div class="doc-info">
+            <div class="doc-name">Dr. {{ doc.name }}</div>
+            <div class="doc-dept">{{ doc.department }}</div>
+            <div class="doc-meta">
+              <span>📧 {{ doc.email }}</span>
+              <span>📞 {{ doc.phone }}</span>
+            </div>
+          </div>
+          <form method="POST" action="/patient/book-appointment">
+            <input type="hidden" name="doctor_id"     value="{{ doc.doctor_id }}">
+            <input type="hidden" name="disease"       value="{{ predictions[0].disease }}">
+            <input type="hidden" name="department"    value="{{ predictions[0].department }}">
+            <input type="hidden" name="dept_id"       value="{{ predictions[0].dept_id }}">
+            <input type="hidden" name="symptoms_json" value="{{ symptoms_json }}">
+            <button type="submit" class="btn-book">Book Appointment →</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="no-doctors-box">
+        <div class="no-doc-icon">🏥</div>
+        <h3>No specialists available right now</h3>
+        <p>No doctors registered under <strong>{{ predictions[0].department }}</strong> yet.</p>
+        <a href="/patient/symptoms?fresh=1" class="btn-analyse" style="display:inline-block;margin-top:16px;text-decoration:none">← Try different symptoms</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Other conditions -->
+    {% if predictions | length > 1 %}
+    <div class="results-section">
+      <h2 class="section-title">📋 Other Possible Conditions</h2>
+      <div class="other-preds">
+        {% for pred in predictions[1:] %}
+        <div class="other-pred-row">
+          <span class="other-pred-name">{{ pred.disease }}</span>
+          {% if pred.get('rule_based') %}<span class="rule-badge" style="font-size:.65rem">⚡ Rule</span>{% endif %}
+          <span class="other-pred-dept">{{ pred.department }}</span>
+          <span class="other-pred-conf">{{ pred.confidence }}%</span>
+          {% if pred.dept_id != predictions[0].dept_id %}
+          <a href="/patient/doctors/{{ pred.dept_id }}?disease={{ pred.disease | urlencode }}&symptoms={{ symptoms_json | urlencode }}"
+             class="btn-alt-dept">See {{ pred.department }} doctors →</a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% endif %}
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/p_results.js') }}"></script>
+</body>
+</html>

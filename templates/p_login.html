@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedWay – Patient Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-bg">
+<div class="auth-center">
+
+  <div class="auth-brand animate-fadedown">
+    <span class="logo-icon">⊕</span>
+    <span class="logo-text">MedWay</span>
+  </div>
+
+  <div class="auth-card animate-slidein">
+    <div class="auth-header">
+      <h2>Welcome Back</h2>
+      <p>Sign in to continue to your patient portal</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}<button class="alert-close" onclick="this.parentElement.remove()">×</button></div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    <form action="/patient/login" method="POST" id="loginForm" novalidate>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="text" id="email" name="email" placeholder="rahul@gmail.com" required autocomplete="email"/>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="pw-wrapper">
+          <input type="password" id="password" name="password" placeholder="••••••••" required autocomplete="current-password"/>
+          <button type="button" class="pw-toggle" id="togglePw">Show</button>
+        </div>
+      </div>
+      <div class="auth-meta">
+        <a href="/patient/forgot-password" class="forgot-link">Forgot password?</a>
+      </div>
+      <button type="submit" class="btn-primary" id="submitBtn">Sign In</button>
+    </form>
+
+    <p class="auth-switch">Don't have an account? <a href="/patient/register">Create one</a></p>
+
+    <div class="portal-links">
+      <span class="portal-label">Other Portals</span>
+      <div class="portal-btns">
+        <a href="/doctor/login" class="portal-btn portal-btn--doctor">🩺 Doctor Login</a>
+        <a href="/admin/login"  class="portal-btn portal-btn--admin">🛡 Admin Login</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script>try { sessionStorage.removeItem('medway_symptoms'); } catch(e) {}</script>
+<script src="{{ url_for('static', filename='js/p_login.js') }}"></script>
+</body>
+</html>

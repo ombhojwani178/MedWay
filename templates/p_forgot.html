@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedWay – Forgot Password</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-bg">
+<div class="auth-center">
+
+  <div class="auth-brand animate-fadedown">
+    <span class="logo-icon">⊕</span>
+    <span class="logo-text">MedWay</span>
+  </div>
+
+  <div class="forgot-card animate-slidein">
+    <div class="forgot-icon">🔐</div>
+    <h1 class="forgot-title">Forgot Password?</h1>
+    <p class="forgot-sub">
+      No worries. Follow the steps below to reset your patient account password.
+    </p>
+
+    <div class="forgot-steps">
+      <div class="forgot-step">
+        <span class="fs-num">1</span>
+        <span>Visit the hospital reception or OPD desk in person.</span>
+      </div>
+      <div class="forgot-step">
+        <span class="fs-num">2</span>
+        <span>Provide your registered email address and a valid photo ID.</span>
+      </div>
+      <div class="forgot-step">
+        <span class="fs-num">3</span>
+        <span>The admin will reset your password and send you a new one.</span>
+      </div>
+      <div class="forgot-step">
+        <span class="fs-num">4</span>
+        <span>Sign in with the new password and change it immediately.</span>
+      </div>
+    </div>
+
+    <div class="forgot-admin-note">
+      💡 <strong>Alternatively,</strong> you can register a new account with a different
+      email address at <a href="/patient/register">medway.in/register</a>.
+    </div>
+
+    <a href="/patient/login" class="btn-forgot-back">← Back to Sign In</a>
+  </div>
+
+</div>
+</body>
+</html>

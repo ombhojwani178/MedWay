@@ -1,0 +1,14 @@
+# Virtual environments
+venv/
+env/
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Large ML/Database files
+*.pkl
+*.h5
+*.sqlite3
+*.csv

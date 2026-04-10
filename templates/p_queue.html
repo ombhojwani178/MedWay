@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedWay – Live Queue</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .live-dot{display:inline-block;width:8px;height:8px;background:#22C55E;border-radius:50%;margin-right:6px;animation:pdot 1.2s infinite}
+    @keyframes pdot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+    .cd-ring{position:relative;width:130px;height:130px;margin:0 auto 10px}
+    .cd-ring svg{transform:rotate(-90deg)}
+    .cd-ring circle.bg{fill:none;stroke:#E2E8F0;stroke-width:10}
+    .cd-ring circle.fg{fill:none;stroke:#3B82F6;stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .95s linear}
+    .cd-ring circle.fg.urgent{stroke:#EF4444}
+    .cd-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+    .cd-val{font-size:1.15rem;font-weight:800;font-family:'Syne',sans-serif;color:#1e293b;line-height:1}
+    .cd-sub{font-size:.62rem;color:#94a3b8;margin-top:3px}
+    .live-q-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #F1F5F9;font-size:.86rem}
+    .live-q-row:last-child{border-bottom:none}
+    .live-q-row.mine{background:#F0FDF4;margin:0 -24px;padding:11px 24px;border-radius:8px}
+    .live-q-row.active{background:#EFF6FF;margin:0 -24px;padding:11px 24px;border-radius:8px}
+    .lq-pos{min-width:42px;font-weight:800;color:#94a3b8;font-family:'Syne',sans-serif;text-align:center}
+    .lq-name{flex:1;font-weight:600;color:#334155}
+    .lq-slot{font-size:.74rem;color:#94a3b8;white-space:nowrap}
+    .lq-wait{min-width:90px;text-align:right}
+    .wb{display:inline-block;padding:3px 11px;border-radius:99px;font-size:.76rem;font-weight:700}
+    .wb-now{background:#DBEAFE;color:#1D4ED8}
+    .wb-mine{background:#D1FAE5;color:#065F46}
+    .wb-other{background:#F1F5F9;color:#64748B}
+    .consult-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 16px;background:#DBEAFE;color:#1D4ED8;border-radius:99px;font-size:.82rem;font-weight:700}
+    .next-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 16px;background:#D1FAE5;color:#065F46;border-radius:99px;font-size:.82rem;font-weight:700}
+    #countdownCard{flex-direction:column;align-items:center;gap:10px;padding:28px 20px;text-align:center}
+    #posRow{display:flex;gap:32px;margin-top:4px}
+    .pos-num{font-size:1.7rem;font-weight:800;font-family:'Syne',sans-serif}
+    .pos-lbl{font-size:.7rem;color:#94a3b8;margin-top:2px}
+    #statusTip{margin-top:10px}
+  </style>
+</head>
+<body>
+<div class="dashboard-wrapper">
+  <nav class="dash-nav">
+    <div class="nav-logo"><span class="logo-icon">⊕</span><span class="logo-text">MedWay</span></div>
+    <div class="nav-right">
+      <span class="nav-greeting">Namaste, <strong>{{ patient.full_name }}</strong> 🙏</span>
+      <a href="/patient/appointments" class="btn-back-dash">← My Appointments</a>
+      <a href="/patient/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+  <main class="dash-main animate-fadeup">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }}">{{ msg }}<button class="alert-close" onclick="this.parentElement.remove()">×</button></div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    {% if appt.status == 'completed' or (not queue_entry and appt.status == 'accepted') %}
+      <div class="queue-banner queue-banner--done">
+        <div class="qb-icon">🏁</div>
+        <div class="qb-text">
+          <div class="qb-title">Consultation Complete</div>
+          <div class="qb-sub">Your appointment has been completed. Thank you!</div>
+        </div>
+      </div>
+
+    {% elif appt.status == 'pending' %}
+      <div class="queue-banner queue-banner--pending">
+        <div class="qb-icon">⏳</div>
+        <div class="qb-text">
+          <div class="qb-title">Awaiting Doctor's Acceptance</div>
+          <div class="qb-sub">The doctor will review your request shortly.</div>
+        </div>
+        <div class="qb-refresh-badge">🔄 <span id="rlCd">30</span>s</div>
+      </div>
+
+    {% elif appt.status == 'rejected' %}
+      <div class="queue-banner queue-banner--rejected">
+        <div class="qb-icon">❌</div>
+        <div class="qb-text">
+          <div class="qb-title">Appointment Rejected</div>
+          <div class="qb-sub">{{ appt.notes or 'The doctor could not accept this appointment.' }}</div>
+        </div>
+      </div>
+
+    {% elif appt.status == 'accepted' %}
+    <div id="liveBanner" class="queue-banner queue-banner--waiting">
+      <div class="qb-icon" id="bannerIcon">📡</div>
+      <div class="qb-text">
+        <div class="qb-title" id="bannerTitle">Connecting to live queue…</div>
+        <div class="qb-sub"  id="bannerSub">Please wait.</div>
+      </div>
+      <div class="qb-refresh-badge"><span class="live-dot"></span>Live</div>
+    </div>
+
+    <div id="countdownCard" class="queue-pos-card">
+      <div class="cd-ring">
+        <svg width="130" height="130" viewBox="0 0 130 130">
+          <circle class="bg" cx="65" cy="65" r="55"/>
+          <circle class="fg" id="cdArc" cx="65" cy="65" r="55"
+                  stroke-dasharray="345.4" stroke-dashoffset="0"/>
+        </svg>
+        <div class="cd-center">
+          <div class="cd-val" id="cdVal">…</div>
+          <div class="cd-sub" id="cdSub">wait</div>
+        </div>
+      </div>
+      <div id="posRow">
+        <div><div class="pos-num" id="myPos">—</div><div class="pos-lbl">Position</div></div>
+        <div><div class="pos-num" id="totalQ">—</div><div class="pos-lbl">In Queue</div></div>
+        <div><div class="pos-num" id="aheadQ">—</div><div class="pos-lbl">Ahead</div></div>
+      </div>
+      <div id="statusTip"></div>
+    </div>
+
+    <div class="queue-preview-card">
+      <h3 class="qdc-title">📋 Live Queue</h3>
+      <p style="font-size:.79rem;color:#94a3b8;margin-bottom:12px">Timers count down in real time. Slot times are set by the doctor.</p>
+      <div id="liveQueueList"><div style="text-align:center;color:#94a3b8;padding:20px">Loading…</div></div>
+    </div>
+    {% endif %}
+
+    <div class="queue-detail-card">
+      <h3 class="qdc-title">Appointment Details</h3>
+      <div class="qdc-rows">
+        <div class="qdc-row"><span class="qdc-label">Doctor</span><span class="qdc-val">Dr. {{ doctor.name if doctor else '—' }}</span></div>
+        <div class="qdc-row"><span class="qdc-label">Department</span><span class="qdc-val">{{ appt.department }}</span></div>
+        <div class="qdc-row"><span class="qdc-label">Condition</span><span class="qdc-val">{{ appt.disease }}</span></div>
+        <div class="qdc-row"><span class="qdc-label">Status</span><span class="qdc-val">
+          {% if appt.status == 'pending' %}<span class="status-badge status-pending">⏳ Pending</span>
+          {% elif appt.status == 'accepted' %}<span class="status-badge status-accepted">✅ Accepted</span>
+          {% elif appt.status == 'rejected' %}<span class="status-badge status-rejected">❌ Rejected</span>
+          {% elif appt.status == 'completed' %}<span class="status-badge status-completed">🏁 Completed</span>
+          {% endif %}
+        </span></div>
+        <div class="qdc-row"><span class="qdc-label">Booked</span><span class="qdc-val">{{ appt.requested_at }}</span></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+var DOCTOR_ID   = "{{ doctor_id }}";
+var MY_EMAIL    = "{{ my_email }}";
+var MY_APPT_ID  = {{ appt.id }};
+var APPT_STATUS = "{{ appt.status }}";
+var CIRCUMFERENCE = 345.4;
+
+var queueData = [];
+var myEntry   = null;
+
+function fmtSecs(s) {
+  s = Math.max(0, Math.round(s));
+  if (s < 1) return 'Soon';
+  var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sc = s%60;
+  if (h > 0) return h+'h '+(m>0?m+'m':'');
+  if (m > 0) return m+' min '+(sc>0?sc+'s':'');
+  return sc+'s';
+}
+
+function setRing(pct, urgent) {
+  var arc = document.getElementById('cdArc');
+  if (!arc) return;
+  arc.style.strokeDashoffset = CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, pct)));
+  arc.className = 'fg' + (urgent ? ' urgent' : '');
+}
+
+function renderAll() {
+  if (APPT_STATUS !== 'accepted') return;
+
+  var listEl      = document.getElementById('liveQueueList');
+  var cdVal       = document.getElementById('cdVal');
+  var cdSub       = document.getElementById('cdSub');
+  var bannerEl    = document.getElementById('liveBanner');
+  var bannerTitle = document.getElementById('bannerTitle');
+  var bannerSub   = document.getElementById('bannerSub');
+  var bannerIcon  = document.getElementById('bannerIcon');
+  var myPosEl     = document.getElementById('myPos');
+  var totalEl     = document.getElementById('totalQ');
+  var aheadEl     = document.getElementById('aheadQ');
+  var tipEl       = document.getElementById('statusTip');
+  if (!listEl) return;
+
+  var total = queueData.length;
+  var myPos = 0;
+  myEntry = null;
+  for (var i = 0; i < queueData.length; i++) {
+    if (queueData[i].appointment_id === MY_APPT_ID) { myPos = i+1; myEntry = queueData[i]; }
+  }
+
+  if (!myEntry) {
+    // No longer in queue — completed or removed
+    window.location.reload(); return;
+  }
+
+  // ── Banner + ring ──
+  if (myEntry.status === 'in-progress') {
+    var rem = myEntry.remaining_seconds || 0;
+    var slotS = (myEntry.slot_minutes||15)*60;
+    setRing(slotS>0 ? rem/slotS : 0, rem < 120);
+    cdVal.textContent = fmtSecs(rem);
+    cdSub.textContent = 'remaining';
+    bannerEl.className = 'queue-banner queue-banner--now';
+    bannerIcon.textContent = '🔔';
+    bannerTitle.textContent = "It's Your Turn!";
+    bannerSub.textContent = "Please proceed to the doctor's room now.";
+    if (myPosEl) { myPosEl.textContent='NOW'; totalEl.textContent=total; aheadEl.textContent=0; }
+    if (tipEl) tipEl.innerHTML = '<span class="consult-badge">🔔 In Consultation</span>';
+  } else {
+    var ws = myEntry.wait_seconds || 0;
+    var maxWs = 0;
+    for (var j=0;j<queueData.length;j++) maxWs += (queueData[j].slot_minutes||15)*60;
+    setRing(maxWs>0 ? 1-ws/maxWs : 0, false);
+    cdVal.textContent = ws > 0 ? fmtSecs(ws) : 'Next!';
+    cdSub.textContent = 'est. wait';
+    bannerEl.className = 'queue-banner queue-banner--waiting';
+    bannerIcon.textContent = '📡';
+    bannerTitle.textContent = ws > 0 ? ('Queue Position #'+myPos) : "You're Next!";
+    bannerSub.textContent = ws > 0
+      ? 'Estimated wait: '+fmtSecs(ws)+'. Stay nearby.'
+      : 'Please be ready — the doctor will call you shortly.';
+    if (myPosEl) { myPosEl.textContent=myPos; totalEl.textContent=total; aheadEl.textContent=myPos-1; }
+    if (tipEl) {
+      if (myPos === 1)
+        tipEl.innerHTML = '<span class="next-badge">✅ You\'re Next! Be ready.</span>';
+      else
+        tipEl.innerHTML = '<div style="padding:10px 14px;background:#FFF7ED;border-radius:8px;font-size:.83rem;color:#92400E">💡 <strong>'+(myPos-1)+' patient'+(myPos>2?'s':'')+' ahead.</strong> Relax — we\'ll keep you updated.</div>';
+    }
+  }
+
+  // ── Queue rows ──
+  var html = '';
+  for (var k=0; k<queueData.length; k++) {
+    var e = queueData[k];
+    var isMe = (e.appointment_id === MY_APPT_ID);
+    var cls  = 'live-q-row'+(isMe?' mine':'')+(e.status==='in-progress'?' active':'');
+    var pos  = e.status==='in-progress'
+      ? '<span class="qe-now" style="font-size:.58rem;padding:2px 5px">NOW</span>'
+      : '#'+(k+1);
+    var name = isMe ? '<strong>👤 You</strong>'
+      : (e.status==='in-progress'
+          ? '<span style="color:#2563EB;font-weight:600">In consultation</span>'
+          : 'Patient '+(k+1));
+    var info = isMe ? '<span style="color:#64748b;font-size:.79rem">'+e.disease+'</span>' : '';
+    var wText, wCls;
+    if (e.status === 'in-progress') {
+      wCls  = 'wb wb-now';
+      wText = fmtSecs(e.remaining_seconds||0)+' left';
+    } else if (isMe) {
+      wCls  = 'wb wb-mine';
+      wText = (e.wait_seconds||0)>0 ? fmtSecs(e.wait_seconds) : 'Next up';
+    } else {
+      wCls  = 'wb wb-other';
+      wText = (e.wait_seconds||0)>0 ? fmtSecs(e.wait_seconds) : 'Next up';
+    }
+    html += '<div class="'+cls+'">'
+      +'<div class="lq-pos">'+pos+'</div>'
+      +'<div class="lq-name">'+name+'<br>'+info+'</div>'
+      +'<div class="lq-slot">⏱ '+(e.slot_minutes||15)+' min</div>'
+      +'<div class="lq-wait"><span class="'+wCls+'">'+wText+'</span></div>'
+      +'</div>';
+  }
+  listEl.innerHTML = html || '<div style="text-align:center;color:#94a3b8;padding:20px">Queue is empty.</div>';
+}
+
+// ── 1-second local tick ──
+function tick() {
+  for (var i=0;i<queueData.length;i++) {
+    var e = queueData[i];
+    if (e.status==='in-progress' && e.remaining_seconds!==null)
+      e.remaining_seconds = Math.max(0,(e.remaining_seconds||0)-1);
+    else if (e.status==='waiting')
+      e.wait_seconds = Math.max(0,(e.wait_seconds||0)-1);
+  }
+  renderAll();
+}
+
+// ── Server sync ──
+function syncServer() {
+  fetch('/api/queue/'+DOCTOR_ID)
+    .then(function(r){return r.json();})
+    .then(function(d){
+      queueData = d.queue;
+      renderAll();
+    }).catch(function(){});
+}
+
+// ── Reload countdown (pending/rejected) ──
+var rlEl = document.getElementById('rlCd');
+if (rlEl) {
+  var rl=30;
+  setInterval(function(){rl--;if(rlEl)rlEl.textContent=rl;if(rl<=0)window.location.reload();},1000);
+}
+
+if (APPT_STATUS === 'accepted') {
+  syncServer();
+  setInterval(tick, 1000);
+  setInterval(syncServer, 5000);
+}
+</script>
+</body>
+</html>

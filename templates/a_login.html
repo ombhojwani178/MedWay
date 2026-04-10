@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedWay – Admin Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-bg auth-bg--admin">
+
+  <div class="auth-center">
+
+    <div class="auth-brand animate-fadedown">
+      <span class="logo-icon">⊕</span>
+      <span class="logo-text">MedWay</span>
+    </div>
+
+    <div class="role-badge animate-fadedown">
+      <span class="role-dot role-dot--admin"></span>
+      Administrator Portal
+    </div>
+
+    <div class="auth-card animate-slidein">
+
+      <div class="auth-header">
+        <div class="auth-avatar auth-avatar--admin">🛡</div>
+        <h2>Admin Sign In</h2>
+        <p>Hospital administration and system management</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form action="/admin/login" method="POST" id="adminLoginForm" novalidate>
+
+        <div class="form-group">
+          <label for="admin_id">Admin ID / Email</label>
+          <input type="text" id="admin_id" name="admin_id"
+                 placeholder="admin001 or surya.admin@medway.in"
+                 required autocomplete="username"/>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="pw-wrapper">
+            <input type="password" id="password" name="password"
+                   placeholder="••••••••" required autocomplete="current-password"/>
+            <button type="button" class="pw-toggle pw-toggle--admin" id="togglePw">Show</button>
+          </div>
+        </div>
+
+        <div class="auth-meta">
+          <a href="/admin/forgot-password" class="forgot-link">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn-primary btn-admin" id="submitBtn">
+          Sign In as Admin
+        </button>
+
+      </form>
+
+      <p class="auth-note auth-note--admin">
+        🔐 Restricted access. Authorised personnel only.<br>
+        Unauthorised access attempts will be logged.
+      </p>
+
+    </div>
+
+    <a href="/patient/login" class="back-link back-link--admin animate-fadedown">← Back to Patient Portal</a>
+
+  </div>
+
+  <script src="{{ url_for('static', filename='js/a_login.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedWay – Doctor Forgot Password</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-bg auth-bg--doctor">
+<div class="auth-center">
+
+  <div class="auth-brand animate-fadedown">
+    <span class="logo-icon">⊕</span>
+    <span class="logo-text">MedWay</span>
+  </div>
+
+  <div class="role-badge animate-fadedown">
+    <span class="role-dot role-dot--doctor"></span>
+    Doctor Portal
+  </div>
+
+  <div class="forgot-card animate-slidein">
+    <div class="forgot-icon">🔐</div>
+    <h1 class="forgot-title">Forgot Password?</h1>
+    <p class="forgot-sub">
+      Doctor accounts are managed by the hospital administrator.
+      Contact your admin to get your password reset.
+    </p>
+
+    <div class="forgot-admin-note">
+      📞 <strong>Contact your administrator</strong> with your Doctor ID and registered
+      email address. They can reset your password from the Admin Dashboard.
+    </div>
+
+    <div class="forgot-steps">
+      <div class="forgot-step">
+        <span class="fs-num">1</span>
+        <span>Note your Doctor ID (e.g. <code>doc001</code>).</span>
+      </div>
+      <div class="forgot-step">
+        <span class="fs-num">2</span>
+        <span>Contact the hospital administrator or IT support.</span>
+      </div>
+      <div class="forgot-step">
+        <span class="fs-num">3</span>
+        <span>Admin will set a new temporary password for your account.</span>
+      </div>
+      <div class="forgot-step">
+        <span class="fs-num">4</span>
+        <span>Sign in with the new password and change it immediately.</span>
+      </div>
+    </div>
+
+    <a href="/doctor/login" class="btn-forgot-back">← Back to Doctor Sign In</a>
+  </div>
+
+</div>
+</body>
+</html>

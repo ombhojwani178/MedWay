@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MedWay – Patient Registration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-bg">
+
+  <div class="auth-center">
+
+    <div class="auth-brand animate-fadedown">
+      <span class="logo-icon">⊕</span>
+      <span class="logo-text">MedWay</span>
+    </div>
+
+    <div class="auth-card auth-card--wide animate-slidein">
+
+      <div class="auth-header">
+        <h2>Create Account</h2>
+        <p>Register as a new patient to get started</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form action="/patient/register" method="POST" id="regForm" novalidate>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="full_name">Full Name</label>
+            <input type="text" id="full_name" name="full_name"
+                   placeholder="Rahul Sharma" required autocomplete="name"/>
+            <span class="field-error" id="err-name"></span>
+          </div>
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <div class="input-tick-wrap">
+              <input type="text" id="email" name="email"
+                     placeholder="rahul.sharma@gmail.com" required autocomplete="email"/>
+              <span class="valid-tick" id="tick-email"></span>
+            </div>
+            <span class="field-error" id="err-email"></span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="phone">Phone Number</label>
+            <div class="input-tick-wrap">
+              <input type="text" id="phone" name="phone"
+                     placeholder="9876543210" maxlength="10" required autocomplete="tel"/>
+              <span class="valid-tick" id="tick-phone"></span>
+            </div>
+            <span class="field-error" id="err-phone"></span>
+          </div>
+          <div class="form-group">
+            <label for="dob">Date of Birth</label>
+            <input type="date" id="dob" name="dob" required/>
+            <span class="field-error" id="err-dob"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="gender">Gender</label>
+          <div class="select-wrap">
+            <select id="gender" name="gender" required>
+              <option value="" disabled selected>Select gender</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+              <option value="prefer_not">Prefer not to say</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="pw-wrapper">
+              <input type="password" id="password" name="password"
+                     placeholder="Min. 8 characters" required autocomplete="new-password"/>
+              <button type="button" class="pw-toggle" data-target="password">Show</button>
+            </div>
+            <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+            <span class="strength-label" id="strengthLabel"></span>
+            <span class="field-error" id="err-password"></span>
+          </div>
+          <div class="form-group">
+            <label for="confirm_password">Confirm Password</label>
+            <div class="pw-wrapper">
+              <input type="password" id="confirm_password" name="confirm_password"
+                     placeholder="Re-enter password" required autocomplete="new-password"/>
+              <button type="button" class="pw-toggle" data-target="confirm_password">Show</button>
+            </div>
+            <span class="field-error" id="err-confirm"></span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="regSubmitBtn">Create Account</button>
+
+      </form>
+
+      <p class="auth-switch">Already have an account? <a href="/patient/login">Sign in</a></p>
+
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/p_register.js') }}"></script>
+</body>
+</html>
